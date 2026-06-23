@@ -53,6 +53,26 @@ def build_parser() -> argparse.ArgumentParser:
     list_tasks = subparsers.add_parser("list-tasks", help="List tasks.")
     list_tasks.add_argument("--project", help="Filter tasks by project.")
 
+    edit_project = subparsers.add_parser("edit-project", help="Edit project fields.")
+    edit_project.add_argument("--project", required=True, help="Project ID or title.")
+    edit_project.add_argument("--title", help="New project title.")
+    edit_project.add_argument("--description", help="New project description.")
+    edit_project.add_argument("--due-date", help="New due date (e.g. 2026-12-31).")
+
+    edit_task = subparsers.add_parser("edit-task", help="Edit task fields.")
+    edit_task.add_argument("--task", required=True, help="Task ID or title.")
+    edit_task.add_argument("--title", help="New task title.")
+    edit_task.add_argument(
+        "--assigned-to",
+        nargs="*",
+        help="Contributor names assigned to the task.",
+    )
+    edit_task.add_argument(
+        "--clear-assignees",
+        action="store_true",
+        help="Remove all assignees from the task.",
+    )
+
     complete_task = subparsers.add_parser("complete-task", help="Mark a task complete.")
     complete_task.add_argument("--task", required=True, help="Task ID or title.")
 
@@ -95,6 +115,26 @@ def run_command(args: argparse.Namespace, tracker: Tracker) -> int:
 
     if args.command == "list-tasks":
         print_tasks(tracker.list_tasks(project_query=args.project))
+        return 0
+
+    if args.command == "edit-project":
+        if args.title is None and args.description is None and args.due_date is None:
+            raise ValueError("Provide at least one field to edit: --title, --description, or --due-date.")
+        project = tracker.update_project(
+            project_query=args.project,
+            title=args.title,
+            description=args.description,
+            due_date=args.due_date,
+        )
+        print_success(f"Updated {project}")
+        return 0
+
+    if args.command == "edit-task":
+        assigned_to = [] if args.clear_assignees else args.assigned_to
+        if args.title is None and assigned_to is None:
+            raise ValueError("Provide at least one field to edit: --title or --assigned-to.")
+        task = tracker.update_task(task_query=args.task, title=args.title, assigned_to=assigned_to)
+        print_success(f"Updated {task}")
         return 0
 
     if args.command == "complete-task":
