@@ -60,3 +60,46 @@ def test_due_date_validation_rejects_past_dates() -> None:
             description="Invalid",
             due_date=yesterday,
         )
+
+
+def test_update_project_and_task_fields() -> None:
+    """Editing project and task should persist updated values in memory."""
+    tracker = Tracker()
+    tracker.create_user(name="Alex", email="alex@example.com")
+    tracker.create_user(name="Robin", email="robin@example.com")
+    tracker.create_project(
+        user_query="Alex",
+        title="CLI Tool",
+        description="Build tracker",
+        due_date=_future_date(20),
+    )
+    tracker.create_task(project_query="CLI Tool", title="Write command", assigned_to=["Alex"])
+
+    updated_project = tracker.update_project(
+        project_query="CLI Tool",
+        title="CLI Tracker",
+        description="Build and refine tracker",
+        due_date=_future_date(50),
+    )
+    updated_task = tracker.update_task(task_query="Write command", title="Write parser", assigned_to=["Robin"])
+
+    assert updated_project.title == "CLI Tracker"
+    assert updated_project.description == "Build and refine tracker"
+    assert updated_task.title == "Write parser"
+    assert updated_task.assigned_to == ["Robin"]
+
+
+def test_update_task_rejects_unknown_assignee() -> None:
+    """Editing contributors should enforce known users."""
+    tracker = Tracker()
+    tracker.create_user(name="Alex", email="alex@example.com")
+    tracker.create_project(
+        user_query="Alex",
+        title="CLI Tool",
+        description="Build tracker",
+        due_date=_future_date(),
+    )
+    tracker.create_task(project_query="CLI Tool", title="Write command", assigned_to=["Alex"])
+
+    with pytest.raises(ValueError):
+        tracker.update_task(task_query="Write command", assigned_to=["Unknown"])
