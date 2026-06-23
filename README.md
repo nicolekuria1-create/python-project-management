@@ -8,6 +8,7 @@ A modular Python 3.10+ command-line project tracker for managing users, projects
 - Object-oriented design with relationships:
   - One-to-many: User -> Projects
   - One-to-many: Project -> Tasks
+  - Many-to-many style collaboration: users can contribute to multiple tasks, and each task can include multiple contributors
 - Inheritance: `Person -> User`
 - Attribute validation with `@property` setters
 - Class-level ID counters for entities
@@ -50,6 +51,9 @@ python main.py list-projects
 python main.py search-projects --query "tracker"
 python main.py add-task --project "CLI Tool" --title "Implement add-task" --assigned-to Alex
 python main.py list-tasks --project "CLI Tool"
+python main.py edit-project --project "CLI Tool" --title "CLI Tracker"
+python main.py edit-task --task "Implement add-task" --title "Implement parser" --assigned-to Alex
+python main.py edit-task --task "Implement parser" --clear-assignees
 python main.py complete-task --task "1"
 ```
 
@@ -66,6 +70,21 @@ python main.py --debug list-users
 ```bash
 pytest -q
 ```
+
+## Live Server View
+
+You can view project data in a browser while developing.
+
+1. Start VS Code Live Server from `index.html` (right click -> Open with Live Server).
+2. The page reads `data/tracker_data.json` and refreshes every 5 seconds.
+
+If you do not use the Live Server extension, you can run:
+
+```bash
+python -m http.server 5500
+```
+
+Then open `http://127.0.0.1:5500/index.html`.
 
 ## Known Issues / Notes
 
