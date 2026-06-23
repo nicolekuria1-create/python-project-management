@@ -129,16 +129,72 @@ class Tracker:
     def create_task(self, project_query: str, title: str, assigned_to: list[str] | None = None) -> Task:
         """Create a task in a project and validate contributors exist."""
         project = self.find_project(project_query)
-        assignees = assigned_to or []
+        assignees = [name.strip() for name in (assigned_to or []) if name.strip()]
 
         known_user_names = {user.name.lower() for user in self.users.values()}
         for contributor in assignees:
-            if contributor.strip().lower() not in known_user_names:
+            if contributor.lower() not in known_user_names:
                 raise ValueError(f"Assignee '{contributor}' is not a known user.")
 
         task = Task(title=title, assigned_to=assignees)
         self.tasks[task.id] = task
         project.add_task(task.id)
+        return task
+
+    def update_project(
+        self,
+        project_query: str,
+        title: str | None = None,
+        description: str | None = None,
+        due_date: str | None = None,
+    ) -> Project:
+        """Edit mutable project fields while keeping title uniqueness."""
+        project = self.find_project(project_query)
+
+        if title is not None:
+            candidate = title.strip()
+            if not candidate:
+                raise ValueError("Project title cannot be empty.")
+            if any(
+                existing.id != project.id and existing.title.lower() == candidate.lower()
+                for existing in self.projects.values()
+            ):
+                raise ValueError("A project with that title already exists.")
+            project.title = candidate
+
+        if description is not None:
+            candidate = description.strip()
+            if not candidate:
+                raise ValueError("Project description cannot be empty.")
+            project.description = candidate
+
+        if due_date is not None:
+            project.due_date = due_date
+
+        return project
+
+    def update_task(
+        self,
+        task_query: str,
+        title: str | None = None,
+        assigned_to: list[str] | None = None,
+    ) -> Task:
+        """Edit task fields and revalidate assignees against known users."""
+        task = self.find_task(task_query)
+
+        if title is not None:
+            task.title = title
+
+        if assigned_to is not None:
+            assignees = [name.strip() for name in assigned_to if name.strip()]
+            known_user_names = {user.name.lower() for user in self.users.values()}
+
+            for contributor in assignees:
+                if contributor.lower() not in known_user_names:
+                    raise ValueError(f"Assignee '{contributor}' is not a known user.")
+
+            task.assigned_to = assignees
+
         return task
 
     def list_tasks(self, project_query: str | None = None) -> list[tuple[Task, Project | None]]:
